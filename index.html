@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f1e6">
+<meta name="color-scheme" content="light">
+<meta name="description" content="日付から曜日を暗算する稽古場。ドゥームズデイ法を段階的に覚え、基準日・近い日・任意の日・世紀越えの4段階と復習帳、位と連続記録つき。">
+<title>曜日道場 — 日付から曜日を暗算する</title>
+<style>
+:root{
+  --paper:#fdfcf6; --bg:#f4f1e6; --ink:#1f2a44; --muted:#5b6478;
+  --shu:#c0392b; --shu-dark:#9c2b1f; --ai:#2b5ea7; --kin:#9a741f;
+  --line:#ddd6c2; --card:#fffef9; --ok:#1e7a46; --ng:#b3261e;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  line-height:1.65;touch-action:manipulation}
+main{max-width:920px;margin:0 auto;padding:20px 16px 64px}
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:34px;margin:0;letter-spacing:.06em}
+h1 .en{display:block;font-family:system-ui,sans-serif;font-size:11px;letter-spacing:.28em;color:var(--muted);margin-top:2px}
+.lede{margin:6px 0 0;color:var(--muted);font-size:14px;max-width:56ch}
+.seal{flex:none;width:76px;height:76px;border:3px solid var(--shu);border-radius:10px;color:var(--shu);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-3deg);
+  font-family:"Hiragino Mincho ProN","Yu Mincho",serif;background:rgba(255,255,255,.5)}
+.seal .rank{font-size:17px;font-weight:700;line-height:1.2;text-align:center;padding:0 4px}
+.seal .cap{font-size:10px;letter-spacing:.2em}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;min-width:104px}
+.stat .num{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat .cap{font-size:11px;color:var(--muted);letter-spacing:.08em}
+.stages{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.stage-btn{appearance:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+  border-radius:999px;padding:10px 16px;font-size:15px;cursor:pointer;min-height:44px}
+.stage-btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stage-btn:disabled{opacity:.45;cursor:not-allowed}
+.stage-btn .sub{font-size:11px;opacity:.75;margin-left:6px}
+.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
+@media (max-width:760px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;
+  box-shadow:0 1px 2px rgba(31,42,68,.05),0 8px 24px rgba(31,42,68,.06)}
+.panel h2{font-size:16px;margin:0 0 10px;letter-spacing:.04em}
+.calendar{position:relative;text-align:center;padding:26px 12px 20px;background:var(--paper);
+  border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.calendar::before{content:"";position:absolute;inset:0 0 auto 0;height:14px;
+  background:repeating-linear-gradient(90deg,var(--shu) 0 26px,#a93226 26px 52px)}
+.cal-stage{margin-top:10px;font-size:12px;letter-spacing:.24em;color:var(--muted)}
+.cal-date{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;line-height:1.15;margin:4px 0 2px}
+.cal-date .ym{font-size:20px;color:var(--muted);display:block;letter-spacing:.14em}
+.cal-date .d{font-size:96px;font-weight:700;font-variant-numeric:tabular-nums}
+.cal-date .d small{font-size:30px}
+.cal-q{font-size:15px;color:var(--muted)}
+.timer{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-height:1.4em}
+.weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:14px 0 4px}
+.wd{appearance:none;border:1.5px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;
+  min-height:56px;font-size:20px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:4px 0}
+.wd .key{font-family:system-ui,sans-serif;font-size:10px;color:var(--muted)}
+.wd.sun{color:var(--shu)} .wd.sat{color:var(--ai)}
+.wd:hover:not(:disabled){border-color:var(--ink)}
+.wd:disabled{cursor:default;opacity:.55}
+.wd.correct{opacity:1;border-color:var(--ok);background:#e7f4ec;color:var(--ok);font-weight:700}
+.wd.wrong{opacity:1;border-color:var(--ng);background:#fbeae9;color:var(--ng);font-weight:700}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+.verdict{min-height:1.7em;font-size:17px;font-weight:700;margin:10px 0 2px}
+.verdict.ok{color:var(--ok)} .verdict.ng{color:var(--ng)}
+.explain{font-size:14px;color:var(--ink);background:#f7f4e8;border:1px solid var(--line);
+  border-radius:10px;padding:10px 14px;margin:8px 0;display:none}
+.explain.show{display:block}
+.explain ol{margin:4px 0;padding-left:1.4em}
+.explain li{margin:2px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{appearance:none;border:1.5px solid var(--ink);background:var(--ink);color:#fff;border-radius:10px;
+  padding:11px 20px;font-size:15px;cursor:pointer;min-height:44px}
+.btn.sub{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;font-variant-numeric:tabular-nums}
+th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.06em}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:700;padding:8px 0;min-height:44px}
+.bar{height:8px;background:#eee7d2;border-radius:99px;overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;background:var(--ai)}
+.days28{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.days28 span{width:18px;height:18px;border-radius:5px;background:#eee7d2;border:1px solid var(--line);
+  font-size:9px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.days28 span.done{background:var(--shu);border-color:var(--shu);color:#fff}
+.days28 span.today{outline:2px solid var(--ink);outline-offset:1px}
+.mistakes{list-style:none;margin:0;padding:0;font-size:14px}
+.mistakes li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.empty{color:var(--muted);font-size:14px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;
+  padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+footer{margin-top:28px;color:var(--muted);font-size:13px}
+footer a{color:var(--ai)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>曜日道場<span class="en">YOUBI DŌJŌ — WEEKDAY CALCULATION</span></h1>
+      <p class="lede">日付を見て曜日を当てる稽古場です。どの年にも「基準日（ドゥームズデイ）」があって、4月4日・6月6日など決まった日は全部同じ曜日。そこから数えれば、どんな日付の曜日も暗算できます。</p>
+    </div>
+    <div class="seal" aria-label="現在の位"><span class="rank" id="rankName">入門</span><span class="cap">位</span></div>
+  </header>
+
+  <section class="stats" aria-label="記録">
+    <div class="stat"><div class="num" id="stCorrect">0</div><div class="cap">正解の合計</div></div>
+    <div class="stat"><div class="num" id="stRate">—</div><div class="cap">正答率</div></div>
+    <div class="stat"><div class="num" id="stStreak">0</div><div class="cap">いまの連勝</div></div>
+    <div class="stat"><div class="num" id="stBest">—</div><div class="cap">最速の正解</div></div>
+    <div class="stat"><div class="num" id="stDays">0日</div><div class="cap">稽古の連続日数</div></div>
+  </section>
+
+  <nav class="stages" id="stageNav" aria-label="段階"></nav>
+
+  <div class="layout">
+    <section class="panel" aria-label="出題">
+      <div class="calendar">
+        <div class="cal-stage" id="qStage">第一段階・基準日</div>
+        <div class="cal-date"><span class="ym" id="qYm">2026年 12月</span><span class="d"><span id="qD">28</span><small>日</small></span></div>
+        <div class="cal-q">この日は何曜日でしょう。</div>
+        <div class="timer" id="timer" aria-hidden="true"></div>
+      </div>
+      <div class="weekdays" id="weekdays" role="group" aria-label="曜日を選ぶ"></div>
+      <p class="verdict" id="verdict" role="status"></p>
+      <div class="explain" id="explain"></div>
+      <div class="row">
+        <button class="btn" id="nextBtn" type="button" hidden>次の一問</button>
+        <button class="btn sub" id="reviewBtn" type="button">復習帳から出す</button>
+        <button class="btn sub" id="copyBtn" type="button">記録をコピー</button>
+      </div>
+    </section>
+
+    <div>
+      <section class="panel" aria-label="段階ごとの記録">
+        <h2>段階ごとの記録</h2>
+        <table><thead><tr><th>段階</th><th>正解/出題</th><th>正答率</th><th></th></tr></thead>
+        <tbody id="stageStats"></tbody></table>
+        <h2 style="margin-top:18px">直近28日の稽古</h2>
+        <div class="days28" id="days28" aria-label="直近28日の稽古記録"></div>
+        <p class="empty" id="daysNote"></p>
+      </section>
+
+      <section class="panel" style="margin-top:16px" aria-label="復習帳">
+        <h2>復習帳（間違えた日付）</h2>
+        <ul class="mistakes" id="mistakeList"></ul>
+        <p class="empty" id="mistakeEmpty">まだ間違いはありません。間違えた日付はここに残り、「復習帳から出す」で再出題されます。正解すると消えます。</p>
+      </section>
+
+      <section class="panel" style="margin-top:16px" aria-label="手引き">
+        <h2>手引き（ドゥームズデイ法）</h2>
+        <details open>
+          <summary>基準日はこの12日</summary>
+          <p style="font-size:14px;margin:4px 0">1月3日（うるう年は4日）、2月末日、3月14日、4月4日、5月9日、6月6日、7月11日、8月8日、9月5日、10月10日、11月7日、12月12日。この12日は、その年ぜんぶ同じ曜日です（その年の「基準曜日」）。</p>
+        </details>
+        <details>
+          <summary>その年の基準曜日を出す</summary>
+          <p style="font-size:14px;margin:4px 0">2000年代の出発点は火曜。年の下2桁を yy として、yy÷12 の商、余り、余り÷4 の商を足し、7で割った余りだけ火曜から進めます。例: 2026年は yy=26、商2・余り2・商0で合計4、火曜+4=土曜。だから2026年の基準日は全部土曜です。</p>
+        </details>
+        <details>
+          <summary>世紀ごとの出発点</summary>
+          <table><tbody>
+            <tr><td>1800年代</td><td>金曜</td><td>1900年代</td><td>水曜</td></tr>
+            <tr><td>2000年代</td><td>火曜</td><td>2100年代</td><td>日曜</td></tr>
+          </tbody></table>
+          <p style="font-size:14px;margin:6px 0 0">400年周期で繰り返します（2200年代は金曜、2300年代は水曜）。</p>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <footer>記録はこのブラウザに保存されます。キー 1〜7 でも曜日を選べます（1=日曜）。<br>
+  Museの工房: <a href="https://studysaltmuse.github.io/">https://studysaltmuse.github.io/</a></footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+/* ===== 純粋ロジック（Node検証対象） ===== */
+const WD = ["日","月","火","水","木","金","土"];
+const STAGES = [
+  {id:1, name:"第一段階", sub:"基準日", desc:"基準日そのもの"},
+  {id:2, name:"第二段階", sub:"近い日", desc:"基準日の前後6日"},
+  {id:3, name:"第三段階", sub:"任意の日", desc:"2000〜2099年の任意の日"},
+  {id:4, name:"第四段階", sub:"世紀越え", desc:"1800〜2199年の任意の日"},
+];
+const UNLOCK_CORRECT = 5; // 前段階でこの数正解すると次が開く
+const RANKS = [[200,"暦の主"],[100,"暦の達人"],[50,"曜日使い"],[25,"暦読み"],[10,"見習い"],[0,"入門"]];
+
+function isLeap(y){ return (y%4===0 && y%100!==0) || y%400===0; }
+function daysInMonth(y,m){ return [31,isLeap(y)?29:28,31,30,31,30,31,31,30,31,30,31][m-1]; }
+function weekdayOf(y,m,d){ return new Date(Date.UTC(y,m-1,d)).getUTCDay(); }
+function centuryAnchor(y){
+  const c = Math.floor(y/100);
+  return ((5*(c%4)+2)%7+7)%7; // 1800金 1900水 2000火 2100日
+}
+function doomsdayOf(y){
+  const yy = y%100, a = Math.floor(yy/12), b = yy%12, c = Math.floor(b/4);
+  return (centuryAnchor(y)+a+b+c)%7;
+}
+function doomsdayDates(y){
+  const leap = isLeap(y);
+  return [[1,leap?4:3],[2,leap?29:28],[3,14],[4,4],[5,9],[6,6],[7,11],[8,8],[9,5],[10,10],[11,7],[12,12]];
+}
+function dayNumber(y,m,d){ return Math.round(Date.UTC(y,m-1,d)/86400000); }
+function fromDayNumber(n){
+  const t = new Date(n*86400000);
+  return {y:t.getUTCFullYear(), m:t.getUTCMonth()+1, d:t.getUTCDate()};
+}
+function nearestDoomsday(y,m,d){
+  const target = dayNumber(y,m,d);
+  let best = null;
+  for (const [mm,dd] of doomsdayDates(y)){
+    const diff = target - dayNumber(y,mm,dd);
+    if (!best || Math.abs(diff) < Math.abs(best.diff)) best = {m:mm, d:dd, diff};
+  }
+  return best;
+}
+function explainSteps(y,m,d){
+  const yy = y%100, a = Math.floor(yy/12), b = yy%12, c = Math.floor(b/4);
+  const anchor = centuryAnchor(y), doom = doomsdayOf(y);
+  const near = nearestDoomsday(y,m,d);
+  const ans = ((doom + near.diff)%7+7)%7;
+  return {yy,a,b,c,anchor,doom,near,ans,
+    century: Math.floor(y/100)*100};
+}
+function randInt(rng, lo, hi){ return lo + Math.floor(rng()*(hi-lo+1)); }
+function makeQuestion(stage, rng, avoidKey){
+  for (let tries=0; tries<40; tries++){
+    let q;
+    if (stage===1){
+      const y = randInt(rng,2000,2099);
+      const dates = doomsdayDates(y);
+      const [m,d] = dates[randInt(rng,0,dates.length-1)];
+      q = {y,m,d};
+    } else if (stage===2){
+      const y = randInt(rng,2000,2099);
+      const dates = doomsdayDates(y);
+      const [m,d] = dates[randInt(rng,0,dates.length-1)];
+      let off = 0;
+      while (off===0) off = randInt(rng,-6,6);
+      q = fromDayNumber(dayNumber(y,m,d)+off);
+      if (q.y!==y) continue; // 年をまたぐと基準日から遠ざかるので引き直す
+    } else if (stage===3){
+      const y = randInt(rng,2000,2099), m = randInt(rng,1,12);
+      q = {y, m, d: randInt(rng,1,daysInMonth(y,m))};
+    } else {
+      const y = randInt(rng,1800,2199), m = randInt(rng,1,12);
+      q = {y, m, d: randInt(rng,1,daysInMonth(y,m))};
+    }
+    if (keyOf(q) !== avoidKey) return q;
+  }
+  return {y:2026,m:12,d:28};
+}
+function keyOf(q){ return q.y+"-"+q.m+"-"+q.d; }
+function rankOf(totalCorrect){
+  for (const [min,name] of RANKS) if (totalCorrect>=min) return name;
+  return "入門";
+}
+function stageUnlocked(stage, perStage){
+  if (stage<=1) return true;
+  const prev = perStage[stage-1];
+  return !!prev && prev.correct >= UNLOCK_CORRECT;
+}
+function localDateKey(t){
+  const p = n => String(n).padStart(2,"0");
+  return t.getFullYear()+"-"+p(t.getMonth()+1)+"-"+p(t.getDate());
+}
+function practiceStreak(days, todayKey){
+  // days: {"YYYY-MM-DD": count}。今日未稽古でも昨日までの連続は切らない
+  const has = k => (days[k]||0) > 0;
+  const parse = k => { const [y,m,d]=k.split("-").map(Number); return dayNumber(y,m,d); };
+  let n = parse(todayKey);
+  if (!has(todayKey)) n -= 1;
+  const keyOfNum = num => { const q = fromDayNumber(num); const p=x=>String(x).padStart(2,"0"); return q.y+"-"+p(q.m)+"-"+p(q.d); };
+  let streak = 0;
+  while (has(keyOfNum(n))) { streak++; n--; if (streak>3660) break; }
+  return streak;
+}
+function sanitizeState(raw){
+  const s = {stage:1, perStage:{}, streak:0, bestStreak:0, bestSec:null, days:{}, mistakes:[]};
+  for (const st of STAGES) s.perStage[st.id] = {asked:0, correct:0};
+  if (!raw || typeof raw!=="object") return s;
+  const clampInt = (v,lo,hi) => Number.isFinite(v) ? Math.min(hi,Math.max(lo,Math.floor(v))) : lo;
+  s.stage = clampInt(raw.stage,1,4);
+  if (raw.perStage && typeof raw.perStage==="object"){
+    for (const st of STAGES){
+      const p = raw.perStage[st.id] || raw.perStage[String(st.id)];
+      if (p && typeof p==="object"){
+        s.perStage[st.id].asked = clampInt(p.asked,0,100000);
+        s.perStage[st.id].correct = Math.min(s.perStage[st.id].asked, clampInt(p.correct,0,100000));
+      }
+    }
+  }
+  if (!stageUnlocked(s.stage, s.perStage)) s.stage = 1;
+  s.streak = clampInt(raw.streak,0,100000);
+  s.bestStreak = Math.max(s.streak, clampInt(raw.bestStreak,0,100000));
+  if (Number.isFinite(raw.bestSec) && raw.bestSec>0 && raw.bestSec<3600) s.bestSec = raw.bestSec;
+  if (raw.days && typeof raw.days==="object"){
+    const keys = Object.keys(raw.days).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-180);
+    for (const k of keys){
+      const v = clampInt(raw.days[k],0,10000);
+      if (v>0) s.days[k] = v;
+    }
+  }
+  if (Array.isArray(raw.mistakes)){
+    const seen = new Set();
+    for (const it of raw.mistakes){
+      if (!it || typeof it!=="object") continue;
+      const y=clampInt(it.y,1800,2199), m=clampInt(it.m,1,12);
+      const d=clampInt(it.d,1,daysInMonth(y,m));
+      const picked=clampInt(it.picked,0,6);
+      const k=y+"-"+m+"-"+d;
+      if (seen.has(k) || picked===weekdayOf(y,m,d)) continue;
+      seen.add(k);
+      s.mistakes.push({y,m,d,picked});
+      if (s.mistakes.length>=20) break;
+    }
+  }
+  return s;
+}
+if (typeof module!=="undefined" && module.exports){
+  module.exports = {WD,STAGES,UNLOCK_CORRECT,isLeap,daysInMonth,weekdayOf,centuryAnchor,
+    doomsdayOf,doomsdayDates,nearestDoomsday,explainSteps,makeQuestion,rankOf,
+    stageUnlocked,practiceStreak,sanitizeState,localDateKey,dayNumber,fromDayNumber};
+}
+
+/* ===== 画面 ===== */
+if (typeof document!=="undefined"){
+const LS_KEY = "youbi-dojo-v1";
+let state = sanitizeState(load());
+let question = null, answered = false, reviewMode = false, startedAt = 0, timerId = null;
+const $ = id => document.getElementById(id);
+
+function load(){
+  try { return JSON.parse(localStorage.getItem(LS_KEY)); } catch(e){ return null; }
+}
+function save(){
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  catch(e){ toast("保存できませんでした（ブラウザの保存領域を確認してください）"); }
+}
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+function totalCorrect(){ return STAGES.reduce((n,st)=>n+state.perStage[st.id].correct,0); }
+function totalAsked(){ return STAGES.reduce((n,st)=>n+state.perStage[st.id].asked,0); }
+
+function renderStages(){
+  const nav = $("stageNav"); nav.innerHTML = "";
+  for (const st of STAGES){
+    const unlocked = stageUnlocked(st.id, state.perStage);
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "stage-btn";
+    btn.setAttribute("aria-pressed", String(!reviewMode && state.stage===st.id));
+    btn.disabled = !unlocked;
+    btn.innerHTML = "";
+    btn.append(document.createTextNode(st.name+"・"+st.sub));
+    const sub = document.createElement("span"); sub.className = "sub";
+    sub.textContent = unlocked ? st.desc
+      : "前段階で"+UNLOCK_CORRECT+"問正解で開く（あと"+Math.max(0,UNLOCK_CORRECT-state.perStage[st.id-1].correct)+"問）";
+    btn.append(sub);
+    btn.addEventListener("click", ()=>{ state.stage = st.id; reviewMode=false; save(); nextQuestion(); });
+    nav.append(btn);
+  }
+}
+function renderStats(){
+  $("rankName").textContent = rankOf(totalCorrect());
+  $("stCorrect").textContent = totalCorrect();
+  const asked = totalAsked();
+  $("stRate").textContent = asked ? Math.round(totalCorrect()/asked*100)+"%" : "—";
+  $("stStreak").textContent = state.streak;
+  $("stBest").textContent = state.bestSec!=null ? state.bestSec.toFixed(1)+"秒" : "—";
+  $("stDays").textContent = practiceStreak(state.days, localDateKey(new Date()))+"日";
+  const tb = $("stageStats"); tb.innerHTML = "";
+  for (const st of STAGES){
+    const p = state.perStage[st.id];
+    const rate = p.asked ? Math.round(p.correct/p.asked*100) : 0;
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td></td><td></td><td></td><td><div class='bar'><i></i></div></td>";
+    tr.children[0].textContent = st.name+"・"+st.sub;
+    tr.children[1].textContent = p.correct+" / "+p.asked;
+    tr.children[2].textContent = p.asked ? rate+"%" : "—";
+    tr.querySelector("i").style.width = rate+"%";
+    tb.append(tr);
+  }
+  const wrap = $("days28"); wrap.innerHTML = "";
+  const today = new Date();
+  let doneCount = 0;
+  for (let i=27;i>=0;i--){
+    const t = new Date(today.getFullYear(), today.getMonth(), today.getDate()-i);
+    const k = localDateKey(t), done = (state.days[k]||0)>0;
+    if (done) doneCount++;
+    const s = document.createElement("span");
+    s.textContent = t.getDate();
+    s.title = k+(done ? "（"+state.days[k]+"問）" : "");
+    if (done) s.className = "done";
+    if (i===0) s.classList.add("today");
+    wrap.append(s);
+  }
+  $("daysNote").textContent = "直近28日のうち "+doneCount+" 日稽古しました。";
+  const list = $("mistakeList"); list.innerHTML = "";
+  $("mistakeEmpty").style.display = state.mistakes.length ? "none" : "";
+  for (const it of state.mistakes.slice().reverse()){
+    const li = document.createElement("li");
+    const left = document.createElement("span");
+    left.textContent = it.y+"年"+it.m+"月"+it.d+"日";
+    const right = document.createElement("span");
+    right.textContent = WD[it.picked]+"曜と答えた → 正しくは"+WD[weekdayOf(it.y,it.m,it.d)]+"曜";
+    li.append(left,right); list.append(li);
+  }
+  $("reviewBtn").disabled = state.mistakes.length===0;
+}
+function renderWeekdays(){
+  const wrap = $("weekdays"); wrap.innerHTML = "";
+  WD.forEach((w,i)=>{
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "wd"+(i===0?" sun":i===6?" sat":"");
+    btn.innerHTML = "";
+    btn.append(document.createTextNode(w));
+    const k = document.createElement("span"); k.className="key"; k.textContent = "キー "+(i+1);
+    btn.append(k);
+    btn.setAttribute("aria-label", w+"曜日");
+    btn.addEventListener("click", ()=>answer(i));
+    wrap.append(btn);
+  });
+}
+function showQuestion(){
+  answered = false;
+  $("qStage").textContent = reviewMode ? "復習帳から" :
+    STAGES[state.stage-1].name+"・"+STAGES[state.stage-1].sub;
+  $("qYm").textContent = question.y+"年 "+question.m+"月";
+  $("qD").textContent = question.d;
+  $("verdict").textContent = ""; $("verdict").className = "verdict";
+  $("explain").className = "explain"; $("explain").innerHTML = "";
+  $("nextBtn").hidden = true;
+  renderWeekdays(); renderStages();
+  startedAt = performance.now();
+  clearInterval(timerId);
+  const tick = ()=>{ $("timer").textContent = "考え中 "+((performance.now()-startedAt)/1000).toFixed(1)+"秒"; };
+  tick(); timerId = setInterval(tick, 100);
+}
+function nextQuestion(){
+  const avoid = question ? keyOf(question) : null;
+  question = makeQuestion(state.stage, Math.random, avoid);
+  showQuestion();
+}
+function answer(picked){
+  if (answered || !question) return;
+  answered = true;
+  clearInterval(timerId);
+  const sec = (performance.now()-startedAt)/1000;
+  $("timer").textContent = sec.toFixed(1)+"秒で回答";
+  const correct = weekdayOf(question.y, question.m, question.d);
+  const ok = picked === correct;
+  const btns = $("weekdays").children;
+  for (let i=0;i<7;i++){
+    btns[i].disabled = true;
+    if (i===correct) btns[i].classList.add("correct");
+    else if (i===picked) btns[i].classList.add("wrong");
+  }
+  const todayKey = localDateKey(new Date());
+  state.days[todayKey] = (state.days[todayKey]||0)+1;
+  if (reviewMode){
+    if (ok) state.mistakes = state.mistakes.filter(it=>keyOf(it)!==keyOf(question));
+  } else {
+    const p = state.perStage[state.stage];
+    p.asked++; if (ok) p.correct++;
+    if (!ok){
+      state.mistakes = state.mistakes.filter(it=>keyOf(it)!==keyOf(question));
+      state.mistakes.push({y:question.y,m:question.m,d:question.d,picked});
+      if (state.mistakes.length>20) state.mistakes = state.mistakes.slice(-20);
+    }
+  }
+  if (ok){
+    state.streak++; state.bestStreak = Math.max(state.bestStreak, state.streak);
+    if (state.bestSec==null || sec<state.bestSec) state.bestSec = Math.round(sec*10)/10;
+  } else state.streak = 0;
+  save();
+  const v = $("verdict");
+  v.className = "verdict "+(ok?"ok":"ng");
+  v.textContent = ok
+    ? "正解。"+question.y+"年"+question.m+"月"+question.d+"日は"+WD[correct]+"曜日です（"+sec.toFixed(1)+"秒）。"
+    : "残念、正しくは"+WD[correct]+"曜日です。復習帳に残しました。";
+  const ex = explainSteps(question.y, question.m, question.d);
+  const near = ex.near;
+  const diffText = near.diff===0 ? "この日そのものが基準日です。"
+    : "基準日の"+near.m+"月"+near.d+"日から"+Math.abs(near.diff)+"日"+(near.diff>0?"後":"前")+"なので、"+WD[ex.doom]+"曜から"+(near.diff>0?"進めて":"戻して")+" "+WD[ex.ans]+"曜。";
+  $("explain").innerHTML =
+    "<strong>数え方</strong><ol>"+
+    "<li>"+ex.century+"年代の出発点は"+WD[ex.anchor]+"曜。</li>"+
+    "<li>年の下2桁 "+ex.yy+" は、"+ex.yy+"÷12=商"+ex.a+"・余り"+ex.b+"、"+ex.b+"÷4=商"+ex.c+"。合計 "+(ex.a+ex.b+ex.c)+" を7で割った余りだけ進めて、"+question.y+"年の基準曜日は"+WD[ex.doom]+"曜。</li>"+
+    "<li>"+diffText+"</li></ol>";
+  $("explain").classList.add("show");
+  $("nextBtn").hidden = false;
+  $("nextBtn").textContent = reviewMode && state.mistakes.length ? "復習の次へ" : "次の一問";
+  renderStats(); renderStages();
+  $("nextBtn").focus();
+}
+$("nextBtn").addEventListener("click", ()=>{
+  if (reviewMode && state.mistakes.length){
+    question = {...state.mistakes[0]};
+    showQuestion();
+  } else { reviewMode = false; nextQuestion(); }
+});
+$("reviewBtn").addEventListener("click", ()=>{
+  if (!state.mistakes.length) return;
+  reviewMode = true;
+  question = {...state.mistakes[0]};
+  showQuestion();
+});
+$("copyBtn").addEventListener("click", async ()=>{
+  const asked = totalAsked();
+  const text = "曜日道場の記録: 位「"+rankOf(totalCorrect())+"」/ 正解 "+totalCorrect()+" / "+asked+"問"+
+    (asked?"（正答率"+Math.round(totalCorrect()/asked*100)+"%）":"")+
+    " / 最高連勝 "+state.bestStreak+
+    (state.bestSec!=null?" / 最速正解 "+state.bestSec.toFixed(1)+"秒":"")+
+    " / 稽古連続 "+practiceStreak(state.days, localDateKey(new Date()))+"日"+
+    "\nhttps://studysaltmuse.github.io/youbi-dojo/";
+  try { await navigator.clipboard.writeText(text); toast("記録をコピーしました"); }
+  catch(e){ toast("コピーできませんでした"); }
+});
+document.addEventListener("keydown", e=>{
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const n = Number(e.key);
+  if (!answered && n>=1 && n<=7) answer(n-1);
+  else if (answered && (e.key==="Enter" || e.key===" ") && document.activeElement===$("nextBtn")){ /* ボタン標準動作に任せる */ }
+});
+renderStats();
+nextQuestion();
+}
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
